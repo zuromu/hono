@@ -22,6 +22,12 @@ describe('RegExpRouter', () => {
         reason: 'This route can not be added with `:label` to RegExpRouter. This is ambiguous',
         tests: ['Including slashes > GET /js/main.js'],
       },
+      {
+        reason: 'UnsupportedPath',
+        tests: [
+          'Greedy param that is also a route prefix > GET /a/b/x matches both the prefix and the route',
+        ],
+      },
     ],
     newRouter: () => new RegExpRouter(),
   })
@@ -55,6 +61,25 @@ describe('RegExpRouter', () => {
         router.add('GET', '/:type/:id', ':type')
         expect(() => {
           router.add('GET', '/:class/:id', ':class')
+        }).toThrowError(UnsupportedPathError)
+      })
+    })
+
+    describe('Greedy param that is also a route prefix', () => {
+      // The end marker of the shorter route would always win the alternation
+      it('GET /:r{.+} then /:p{.+}/x', () => {
+        const router = new RegExpRouter<string>()
+        router.add('GET', '/:r{.+}', 'prefix')
+        expect(() => {
+          router.add('GET', '/:p{.+}/x', 'route')
+        }).toThrowError(UnsupportedPathError)
+      })
+
+      it('GET /:p{.+}/x then /:r{.+}', () => {
+        const router = new RegExpRouter<string>()
+        router.add('GET', '/:p{.+}/x', 'route')
+        expect(() => {
+          router.add('GET', '/:r{.+}', 'prefix')
         }).toThrowError(UnsupportedPathError)
       })
     })

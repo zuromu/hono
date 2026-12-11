@@ -897,6 +897,18 @@ export const runTest = ({
       })
     })
 
+    describe('Greedy param that is also a route prefix', () => {
+      it('GET /a/b/x matches both the prefix and the route', () => {
+        router.add('GET', '/:r{.+}', 'prefix')
+        router.add('GET', '/:p{.+}/x', 'route')
+
+        expect(match('GET', '/a/b/x')).toEqual([
+          { handler: 'prefix', params: { r: 'a/b/x' } },
+          { handler: 'route', params: { p: 'a/b' } },
+        ])
+      })
+    })
+
     describe('Capture simple multiple directories', () => {
       beforeEach(() => {
         router.add('GET', '/:dirs{.+}/file.html', 'file.html')

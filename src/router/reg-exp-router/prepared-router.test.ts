@@ -22,6 +22,12 @@ describe('PreparedRegExpRouter', async () => {
         tests: ['Including slashes > GET /js/main.js'],
       },
       {
+        reason: 'UnsupportedPath',
+        tests: [
+          'Greedy param that is also a route prefix > GET /a/b/x matches both the prefix and the route',
+        ],
+      },
+      {
         reason: 'The test router adds the routes at the first match(), not at add()',
         tests: ['A parameter named __proto__'],
       },

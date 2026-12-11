@@ -46,11 +46,33 @@ function compareKey(a: string, b: string): number {
   return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
 }
 
+/**
+ * Whether the pattern can consume a `/`, letting it swallow the rest of the path.
+ * Checked against sample strings because deciding it exactly for an arbitrary
+ * regular expression is not possible with a short test.
+ */
+function crossesSlash(regexpStr: string): boolean {
+  if (
+    regexpStr === LABEL_REG_EXP_STR ||
+    regexpStr === PREFIXED_WILDCARD_REG_EXP_STR ||
+    regexpStr === TAIL_WILDCARD_REG_EXP_STR
+  ) {
+    return false
+  }
+  if (regexpStr === ONLY_WILDCARD_REG_EXP_STR) {
+    return true
+  }
+  const re = new RegExp(`^(?:${regexpStr})$`)
+  return ['/', 'a/b', '1/2'].some((s) => re.test(s))
+}
+
 export class Node {
   // handler index of a dynamic path, or -1 for a static path terminal
   #index?: number
   #varIndex?: number
   #children: Record<string, Node> = createNullObject()
+  // this node's token is a pattern which can match across `/`
+  #crossesSlash = false
 
   insert(
     tokens: readonly string[],
@@ -62,6 +84,11 @@ export class Node {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     let node: Node = this
     for (let i = 0, len = tokens.length; i < len; i++) {
+      if (node.#crossesSlash && node.#index !== undefined) {
+        // The end marker of the shorter route would always win the alternation, so the
+        // longer route could never match: this shape cannot be represented here.
+        throw PATH_ERROR
+      }
       const token = tokens[i]
       const pattern =
         token.length === 1
@@ -123,6 +150,7 @@ export class Node {
             }
           }
           nextNode = node.#children[regexpStr] = new Node()
+          nextNode.#crossesSlash = crossesSlash(regexpStr)
         }
         if (name !== '') {
           nextNode.#varIndex ??= context.varIndex++
@@ -149,6 +177,11 @@ export class Node {
     }
 
     if (node.#index !== undefined) {
+      throw PATH_ERROR
+    }
+    if (node.#crossesSlash && Object.keys(node.#children).length !== 0) {
+      // A route already continues below this node, which the alternation cannot express
+      // together with this route ending here.
       throw PATH_ERROR
     }
     node.#index = index
