@@ -845,6 +845,25 @@ describe('className', () => {
     const template = <CustomComponent className='h1' />
     expect(template.toString()).toBe('<div data-class-name="h1">Hello</div>')
   })
+
+  it('should render a single class attribute when class and className are both set', () => {
+    const template = (
+      <h1 class='a' className='b'>
+        Hello
+      </h1>
+    )
+    // The DOM renderer sets both aliases on the same attribute, so the last one wins.
+    expect(template.toString()).toBe('<h1 class="b">Hello</h1>')
+  })
+
+  it('should keep the last class alias when className comes first', () => {
+    const template = (
+      <h1 className='b' class='a'>
+        Hello
+      </h1>
+    )
+    expect(template.toString()).toBe('<h1 class="a">Hello</h1>')
+  })
 })
 
 describe('memo', () => {

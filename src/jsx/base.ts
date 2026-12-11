@@ -348,8 +348,20 @@ export class JSXNode implements HtmlEscaped {
       tag === 'svg' || (nameSpaceContext && useContext(nameSpaceContext) === 'svg')
         ? (key) => toSVGAttributeName(normalizeIntrinsicElementKey(key))
         : (key) => normalizeIntrinsicElementKey(key)
-    for (let [key, v] of Object.entries(props)) {
-      key = normalizeKey(key)
+    // Aliases such as `className` normalize to the same attribute as `class`. Keep the
+    // position of the first spelling and the value of the last one, like the DOM renderer.
+    const entries = Object.entries(props)
+    const normalizedEntries: typeof entries = []
+    for (const [key, value] of entries) {
+      const normalizedKey = normalizeKey(key)
+      const index = normalizedEntries.findIndex(([k]) => k === normalizedKey)
+      if (index === -1) {
+        normalizedEntries.push([normalizedKey, value])
+      } else {
+        normalizedEntries[index][1] = value
+      }
+    }
+    for (let [key, v] of normalizedEntries) {
       if (!isValidAttributeName(key)) {
         continue
       }
